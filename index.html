@@ -1,0 +1,247 @@
+<!DOCTYPE html> 
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>
+
+@font-face {
+    font-family: 'Yuseol';
+    src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2508-2@1.0/YooSeol.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+}
+
+  html,body{margin:0}
+  #game{position:relative;width:1500px;height:700px;overflow:hidden;background:#fafafa; font-family: 'Yuseol';}
+
+  /* 캐릭터: 마우스 이벤트를 통과시키기 위해 pointer-events:none */
+  #player{
+    position:absolute;left:60px;top:60px;width:300px;height:300px;
+    transform:translate(-50%,-50%);background-size:cover;background-position:center;z-index:3;
+    pointer-events:none;
+  }
+  #player.frame1{background-image:url('character1.png')}
+  #player.frame2{background-image:url('character2.png')}
+
+  /* 아이템들 */
+  .rice{display:block;width:120px;height:120px;position:absolute;z-index:1;
+        background-image:url('ricecake.jpg');background-size:cover;background-position:center;}
+  .money{display:block;width:120px;height:120px;position:absolute;z-index:1;
+         background-image:url('money.jpg');background-size:cover;background-position:center;}
+
+  /* 초기 위치 */
+  .box1{left:200px;top:200px;}
+  .box2{left:900px;top:200px;}
+  .box3{left:800px;top:400px;}
+  .box4{left:100px;top:500px;}
+  .money1{left:350px;top:300px;}
+  .money2{left:300px;top:100px;}
+  .money3{left:770px;top:570px;}
+  .money4{left:570px;top:270px;}
+
+
+  /* 문 */
+  .door{display:block;width:100px;height:200px;background:rosybrown;position:absolute;left:1400px;top:500px;z-index:1; align-content: center; font-size: 30px}
+
+  .enemy {
+  position:absolute;
+  left:600px; top:300px;
+  width:150px; height:180px;
+  background-image: url("nagging.png");
+  background-size: cover;
+  background-position: center;
+  z-index:2;
+}
+.txt{font-size: 30px; text-align: center; padding: 30px}
+  /* 머리 위 메시지 */
+  .msg{position:absolute;color:#e60033;font-size:24px;font-weight:bold;pointer-events:none; animation:rise 1s forwards;}
+
+  @keyframes rise { to { opacity:0; transform:translateY(-40px); } }
+
+  /* 텍스트 꼬리(잔소리 단어) */
+  .word{ position:absolute;line-height:10px;letter-spacing:4px;font-size:14px;
+         transition:opacity 1s linear;opacity:1;z-index:2;pointer-events:none }
+</style>
+</head>
+<body>
+<div id="game">
+	<div class="txt">잔소리 대마왕을 피해 용돈과 송편을 모두 먹은 후 방으로 들어가세요!</div>
+  <div id="player" class="frame1"></div>
+
+  <!-- 송편(=rice) -->
+  <div class="rice box1"  data-type="rice"></div>
+  <div class="rice box2"  data-type="rice"></div>
+  <div class="rice box3"  data-type="rice"></div>
+  <div class="rice box4"  data-type="rice"></div>
+  <!-- 용돈(=money) -->
+  <div class="money money1" data-type="money"></div>
+  <div class="money money2" data-type="money"></div>
+  <div class="money money3" data-type="money"></div>
+  <div class="money money4" data-type="money"></div>
+
+  <!-- 문 -->
+  <div class="door">방문</div>
+
+  <!-- 빠르게 움직이는 검정 박스 -->
+  <div class="enemy"></div>
+
+
+  <!-- 성공/실패 이미지는 네가 넣은 파일로 표시 -->
+  <img id="success" src="success.png"
+       style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+              display:none;z-index:10;max-width:70%;height:auto;" alt="success"/>
+  <img id="fail" src="fail.png"
+   style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+              display:none;z-index:10;max-width:70%;height:auto;" alt="fail">
+</div>
+
+<script>
+/* ===== 잔소리 텍스트 ===== */
+const text = "너 공부는 제대로 하고 있니? 성적은 괜찮아? 요즘은 다들 토익도 준비하고 자격증도 여러 개씩 딴다던데, 너는 뭐 하나 준비한 거 있니. 친구 누구는 벌써 영어 점수도 잘 받아서 교환학생도 갔다 왔다던데, 너는 아직 뭐 하나 한 게 없더라. 대학 다닐 때부터 방향을 잘 잡아야 하는데, 네가 그렇게 느긋하게 있다가 남들 다 하는 거 하나도 못 하고 뒤처지는 거 아니냐 걱정된다. 학비가 그냥 나오는 것도 아닌데, 부모가 힘들게 벌어서 대주는데 최소한 성적이라도 잘 받아야 하지 않겠니. 그래, 그런데 졸업은 도대체 언제 하려고 그러니? 네 학번 친구들은 벌써 다 졸업하고 사회 나가서 돈도 벌고 있는데, 넌 아직도 졸업을 못 하고 있는 거니. 졸업을 한다고 해도 이제 곧 있으면 취업 시즌인데 준비는 하고 있니? 세상 물정 모르면 큰일 난다. 요즘 세상 취업이 얼마나 어려운지 아냐, 대기업은 들어가기 하늘의 별 따기라는데, 그래도 목표는 크게 잡아야지. 어디서 일하고 싶니? 목표 회사는 있니? 넌 디자이너라더니 그쪽으로 준비는 하고 있니? 대기업도 디자이너 뽑는다더라, 삼성이나 현대 같은 데 알아봐라. 모르겠으면 우리 아들한테 물어봐라, 알지 우리 아들 삼성 다니는 거. 확실히 대기업 들어가니까 벌써 선 자리도 들어오고, 사람들도 대우가 다르더라. 네가 그렇게 굼뜨게 있다가는 기회 다 놓치고 만다. 얼른 자소서 쓰고 면접 준비라도 해라. 취업하면 이제 나이도 있으니 결혼도 생각해야지. 너 올해 몇 살이지? 이젠 슬슬 시집갈 준비해야지, 좋은 사람 있으면 얼른 만나야지. 요즘은 늦게 결혼한다지만 너무 늦으면 좋은 사람 다 놓친다. 너희 또래도 다들 벌써 소개팅도 하고, 선 자리도 보고, 몇몇은 벌써 결혼도 했다더라. 부모 속 태우지 말고 얼른 결혼할 생각을 해라. 결혼하고 나면 또 애도 낳아야지. 나이 들어서 낳으면 힘들다, 젊을 때 낳아야 애도 건강하고 키우기도 수월하다. 친구 누구는 벌써 첫째가 학교 들어갔다더라, 둘째까지 낳아서 집안이 북적북적하다는데, 넌 언제까지 이렇게 손주 얼굴도 안 보여줄 거니. 우리도 이제 나이 드는데, 손주 얼굴 보고 살아야지. 너도 빨리 결혼하고 애 낳아서 부모님 기쁘게 해드려야지. 사회생활도 하고, 가정도 꾸려야 어른 대접받는 거야. 그렇게 놀다가는 학업도, 졸업도, 취업도, 결혼도, 출산도 다 놓친다. 그러니까 네가 지금부터 정신을 차리고 계획적으로 움직여야 한다. 아휴, 내가 이런 말 안 하려고 해도 네가 답답하게 굴면 안 할 수가 없지 않니."; 
+const words = text.split(" ");
+
+const game   = document.getElementById('game');
+const player = document.getElementById('player');
+const door   = document.querySelector('.door');
+const successImg = document.getElementById('success');
+const failImg = document.getElementById('fail');
+const enemy = document.querySelector('.enemy');
+
+/* ===== 캐릭터 따라오기 ===== */
+let px=60, py=60, tx=60, ty=60;
+let follow=0.28;
+
+// 캐릭터 프레임 토글(걷기 모션)
+setInterval(()=>{ 
+  player.classList.toggle('frame1'); 
+  player.classList.toggle('frame2'); 
+},120);
+
+// 마우스 목표 갱신
+game.addEventListener('mousemove', (e)=>{
+  const g = game.getBoundingClientRect();
+  tx = Math.max(0, Math.min(game.clientWidth , e.clientX - g.left));
+  ty = Math.max(0, Math.min(game.clientHeight, e.clientY - g.top ));
+});
+
+/* ===== 텍스트 꼬리(이미지보다 한 템포 늦게) ===== */
+let tailX = px, tailY = py;     // 꼬리 좌표
+let tailFollow = 0.08;          // 느리게 따라오기
+let wordIdx = 0;                // 단어 인덱스
+let lastSpawn = 0;              // 마지막 생성 시각
+let spawnDelay = 50;            // 최소 간격(ms)
+let lastSX = tailX, lastSY = tailY;
+let minStep = 10;               // 최소 이동 거리(px)
+const trail = [];
+const maxTrail = 20;
+
+// 단어 생성 함수
+function spawnWords(){
+  // 꼬리가 캐릭터를 느리게 추적
+  tailX += (px - tailX) * tailFollow;
+  tailY += (py - tailY) * tailFollow;
+
+  const now = performance.now();
+  const moved = Math.hypot(tailX - lastSX, tailY - lastSY);
+
+  if(now - lastSpawn > spawnDelay && moved > minStep){
+    const w = document.createElement('div');
+    w.className = 'word';
+    w.style.left = tailX + 'px';
+    w.style.top  = tailY + 'px';
+    w.textContent = words[wordIdx];
+    game.appendChild(w);
+
+    trail.push(w);
+    if(trail.length > maxTrail){
+      const old = trail.shift();
+      old.style.opacity = 0;
+      setTimeout(()=> old.remove(), 1000);
+    }
+
+    wordIdx = (wordIdx + 1) % words.length;
+    lastSpawn = now;
+    lastSX = tailX; lastSY = tailY;
+  }
+}
+
+/* ===== 머리 위 메시지 ===== */
+function showMsg(text){
+  const m = document.createElement('div');
+  m.className = 'msg';
+  m.textContent = text;
+  m.style.left = (px - 20) + 'px';
+  m.style.top  = (py - 160) + 'px';
+  game.appendChild(m);
+  setTimeout(()=> m.remove(), 1000);
+}
+
+/* ===== 아이템 onmouseenter로 처리 ===== */
+function pickupItem(el){
+  const type = el.dataset.type; // 'rice' or 'money'
+  if(type === 'rice') showMsg('+송편');
+  if(type === 'money') showMsg('+돈');
+  el.style.display = 'none';
+}
+document.querySelectorAll('.rice, .money').forEach(el=>{
+  el.addEventListener('mouseenter', ()=> pickupItem(el));
+});
+
+/* ===== 문 onmouseenter: 성공 이미지 띄우기 ===== */
+door.addEventListener('mouseenter', ()=>{
+  successImg.style.display = 'block';
+  failImg.style.display = 'none';
+});
+
+/* ===== 빠른 검정 박스: 랜덤 이동 + onmouseenter 리셋(실패 표시) ===== */
+let ex = parseInt(enemy.style.left)||600;
+let ey = parseInt(enemy.style.top )||300;
+let evx = (Math.random()<.5?-18:18);
+let evy = (Math.random()<.5?-18:18);
+
+enemy.addEventListener('mouseenter', ()=>{
+  // 실패 이미지 표시
+  failImg.style.display = 'block';
+  successImg.style.display = 'none';
+  // 플레이어 리셋
+  px=60; py=60; tx=60; ty=60;
+  player.style.left = px + 'px';
+  player.style.top  = py + 'px';
+});
+
+// 적 이동(경계 튕김 + 가끔 방향 랜덤)
+setInterval(()=>{
+  ex += evx; ey += evy;
+
+  if(ex < 0 || ex + enemy.offsetWidth  > game.clientWidth ){ evx *= -1; ex = Math.max(0, Math.min(game.clientWidth - enemy.offsetWidth, ex)); }
+  if(ey < 0 || ey + enemy.offsetHeight > game.clientHeight){ evy *= -1; ey = Math.max(0, Math.min(game.clientHeight - enemy.offsetHeight, ey)); }
+
+  if(Math.random() < 0.05){
+    evx += (Math.random()-.5)*2; evy += (Math.random()-.5)*2;
+    evx = Math.max(-24, Math.min(24, evx));
+    evy = Math.max(-24, Math.min(24, evy));
+  }
+
+  enemy.style.left = ex + 'px';
+  enemy.style.top  = ey + 'px';
+}, 16); // ~60fps
+
+/* ===== 메인 루프 ===== */
+function tick(){
+  // 캐릭터 이동
+  px += (tx - px) * follow;
+  py += (ty - py) * follow;
+  player.style.left = px + 'px';
+  player.style.top  = py + 'px';
+
+  // 텍스트 꼬리 생성
+  spawnWords();
+
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
